@@ -119,8 +119,6 @@ func newSession(config SessionConfig) (*Session, error) {
 		case "disk":
 			session.DiskChannel = d
 			d.OnMessage(onDiskMessage)
-		case "terminal":
-			handleTerminalChannel(d)
 		default:
 			if strings.HasPrefix(d.Label(), uploadIdPrefix) {
 				go handleUploadChannel(d)
