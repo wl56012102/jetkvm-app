@@ -113,7 +113,7 @@ func checkNetworkState() {
 		// restart MDNS
 		_ = startMDNS()
 		networkState = newState
-		requestDisplayUpdate()
+		// requestDisplayUpdate()
 	}
 }
 

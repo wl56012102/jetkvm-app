@@ -43,7 +43,6 @@ func HandleVideoStateMessage(event CtrlResponse) {
 	}
 	lastVideoState = videoState
 	triggerVideoStateUpdate()
-	requestDisplayUpdate()
 }
 
 func rpcGetVideoState() (VideoInputState, error) {
