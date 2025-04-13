@@ -1,9 +1,7 @@
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  LuSettings,
   LuKeyboard,
   LuVideo,
-  LuCpu,
   LuShieldCheck,
   LuWrench,
   LuArrowLeft,
@@ -132,17 +130,6 @@ export default function SettingsRoute() {
               >
                 <div className="shrink-0">
                   <NavLink
-                    to="general"
-                    className={({ isActive }) => (isActive ? "active" : "")}
-                  >
-                    <div className="flex items-center gap-x-2 rounded-md px-2.5 py-2.5 text-sm transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 [.active_&]:bg-blue-50 [.active_&]:!text-blue-700 md:[.active_&]:bg-transparent dark:[.active_&]:bg-blue-900 dark:[.active_&]:!text-blue-200 dark:md:[.active_&]:bg-transparent">
-                      <LuSettings className="h-4 w-4 shrink-0" />
-                      <h1>General</h1>
-                    </div>
-                  </NavLink>
-                </div>
-                <div className="shrink-0">
-                  <NavLink
                     to="mouse"
                     className={({ isActive }) => (isActive ? "active" : "")}
                   >
@@ -160,17 +147,6 @@ export default function SettingsRoute() {
                     <div className="flex items-center gap-x-2 rounded-md px-2.5 py-2.5 text-sm transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 [.active_&]:bg-blue-50 [.active_&]:!text-blue-700 md:[.active_&]:bg-transparent dark:[.active_&]:bg-blue-900 dark:[.active_&]:!text-blue-200 dark:md:[.active_&]:bg-transparent">
                       <LuVideo className="h-4 w-4 shrink-0" />
                       <h1>Video</h1>
-                    </div>
-                  </NavLink>
-                </div>
-                <div className="shrink-0">
-                  <NavLink
-                    to="hardware"
-                    className={({ isActive }) => (isActive ? "active" : "")}
-                  >
-                    <div className="flex items-center gap-x-2 rounded-md px-2.5 py-2.5 text-sm transition-colors hover:bg-slate-100 dark:hover:bg-slate-700 [.active_&]:bg-blue-50 [.active_&]:!text-blue-700 md:[.active_&]:bg-transparent dark:[.active_&]:bg-blue-900 dark:[.active_&]:!text-blue-200 dark:md:[.active_&]:bg-transparent">
-                      <LuCpu className="h-4 w-4 shrink-0" />
-                      <h1>Hardware</h1>
                     </div>
                   </NavLink>
                 </div>

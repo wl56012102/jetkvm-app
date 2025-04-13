@@ -37,7 +37,6 @@ import api from "./api";
 import * as SettingsIndexRoute from "./routes/devices.$id.settings._index";
 import SettingsAdvancedRoute from "./routes/devices.$id.settings.advanced";
 import * as SettingsAccessIndexRoute from "./routes/devices.$id.settings.access._index";
-import SettingsHardwareRoute from "./routes/devices.$id.settings.hardware";
 import SettingsVideoRoute from "./routes/devices.$id.settings.video";
 import SettingsAppearanceRoute from "./routes/devices.$id.settings.appearance";
 import * as SettingsGeneralIndexRoute from "./routes/devices.$id.settings.general._index";
@@ -132,29 +131,12 @@ if (isOnDevice) {
               loader: SettingsIndexRoute.loader,
             },
             {
-              path: "general",
-              children: [
-                {
-                  index: true,
-                  element: <SettingsGeneralIndexRoute.default />,
-                },
-                {
-                  path: "update",
-                  element: <SettingsGeneralUpdateRoute />,
-                },
-              ],
-            },
-            {
               path: "mouse",
               element: <SettingsKeyboardMouseRoute />,
             },
             {
               path: "advanced",
               element: <SettingsAdvancedRoute />,
-            },
-            {
-              path: "hardware",
-              element: <SettingsHardwareRoute />,
             },
             {
               path: "access",
@@ -276,10 +258,6 @@ if (isOnDevice) {
                     {
                       path: "advanced",
                       element: <SettingsAdvancedRoute />,
-                    },
-                    {
-                      path: "hardware",
-                      element: <SettingsHardwareRoute />,
                     },
                     {
                       path: "access",

@@ -46,7 +46,6 @@ export default function DashboardNavbar({
   return (
     <div className="w-full select-none border-b border-b-slate-800/20 bg-white dark:border-b-slate-300/20 dark:bg-slate-900">
       <Container>
-        <div className="flex h-14 items-center justify-between">
           <div className="flex shrink-0 items-center gap-x-8">
 
             <div className="flex gap-x-2">
@@ -132,7 +131,6 @@ export default function DashboardNavbar({
               ) : null}
             </div>
           </div>
-        </div>
       </Container>
     </div>
   );

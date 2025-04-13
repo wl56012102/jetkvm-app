@@ -50,10 +50,8 @@ import {
   PeerConnectionDisconnectedOverlay,
 } from "../components/VideoOverlay";
 import { FeatureFlagProvider } from "../providers/FeatureFlagProvider";
-import notifications from "../notifications";
 
 import { DeviceStatus } from "./welcome-local";
-import { SystemVersionInfo } from "./devices.$id.settings.general.update";
 
 interface LocalLoaderResp {
   authMode: "password" | "noPassword" | null;
@@ -688,22 +686,7 @@ export default function KvmIdRoute() {
   }, [navigateTo, location.pathname]);
 
   const appVersion = useDeviceStore(state => state.appVersion);
-  const setAppVersion = useDeviceStore(state => state.setAppVersion);
-  const setSystemVersion = useDeviceStore(state => state.setSystemVersion);
 
-  useEffect(() => {
-    if (appVersion) return;
-
-    send("getUpdateStatus", {}, async resp => {
-      if ("error" in resp) {
-        notifications.error("Failed to get device version");
-      } else {
-        const result = resp.result as SystemVersionInfo;
-        setAppVersion(result.local.appVersion);
-        setSystemVersion(result.local.systemVersion);
-      }
-    });
-  }, [appVersion, send, setAppVersion, setSystemVersion]);
 
   const setScrollSensitivity = useDeviceSettingsStore(
     state => state.setScrollSensitivity,

@@ -23,7 +23,6 @@ func Main() {
 	logger.Info().Msg("starting JetKvm")
 
 	go runWatchdog()
-	go confirmCurrentSystem()
 
 	http.DefaultClient.Timeout = 1 * time.Minute
 
