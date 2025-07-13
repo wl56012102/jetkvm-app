@@ -1,9 +1,7 @@
 package kvm
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -166,108 +164,6 @@ func wsResetMetrics(established bool, sourceType string, source string) {
 	}
 }
 
-func handleCloudRegister(c *gin.Context) {
-	var req CloudRegisterRequest
-
-	if err := c.ShouldBindJSON(&req); err != nil {
-		c.JSON(400, gin.H{"error": "Invalid request body"})
-		return
-	}
-
-	// Exchange the temporary token for a permanent auth token
-	payload := struct {
-		TempToken string `json:"tempToken"`
-	}{
-		TempToken: req.Token,
-	}
-	jsonPayload, err := json.Marshal(payload)
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to encode JSON payload: " + err.Error()})
-		return
-	}
-
-	client := &http.Client{Timeout: CloudAPIRequestTimeout}
-
-	apiReq, err := http.NewRequest(http.MethodPost, config.CloudURL+"/devices/token", bytes.NewBuffer(jsonPayload))
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to create register request: " + err.Error()})
-		return
-	}
-	apiReq.Header.Set("Content-Type", "application/json")
-
-	apiResp, err := client.Do(apiReq)
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to exchange token: " + err.Error()})
-		return
-	}
-	defer apiResp.Body.Close()
-
-	if apiResp.StatusCode != http.StatusOK {
-		c.JSON(apiResp.StatusCode, gin.H{"error": "Failed to exchange token: " + apiResp.Status})
-		return
-	}
-
-	var tokenResp struct {
-		SecretToken string `json:"secretToken"`
-	}
-	if err := json.NewDecoder(apiResp.Body).Decode(&tokenResp); err != nil {
-		c.JSON(500, gin.H{"error": "Failed to parse token response: " + err.Error()})
-		return
-	}
-
-	if tokenResp.SecretToken == "" {
-		c.JSON(500, gin.H{"error": "Received empty secret token"})
-		return
-	}
-
-	config.CloudToken = tokenResp.SecretToken
-
-	provider, err := oidc.NewProvider(c, "https://accounts.google.com")
-	if err != nil {
-		c.JSON(500, gin.H{"error": "Failed to initialize OIDC provider: " + err.Error()})
-		return
-	}
-
-	oidcConfig := &oidc.Config{
-		ClientID: req.ClientId,
-	}
-
-	verifier := provider.Verifier(oidcConfig)
-	idToken, err := verifier.Verify(c, req.OidcGoogle)
-	if err != nil {
-		c.JSON(400, gin.H{"error": "Invalid OIDC token: " + err.Error()})
-		return
-	}
-
-	config.GoogleIdentity = idToken.Audience[0] + ":" + idToken.Subject
-
-	// Save the updated configuration
-	if err := SaveConfig(); err != nil {
-		c.JSON(500, gin.H{"error": "Failed to save configuration"})
-		return
-	}
-
-	c.JSON(200, gin.H{"message": "Cloud registration successful"})
-}
-
-func disconnectCloud(reason error) {
-	cloudDisconnectLock.Lock()
-	defer cloudDisconnectLock.Unlock()
-
-	if cloudDisconnectChan == nil {
-		cloudLogger.Trace().Msg("cloud disconnect channel is not set, no need to disconnect")
-		return
-	}
-
-	// just in case the channel is closed, we don't want to panic
-	defer func() {
-		if r := recover(); r != nil {
-			cloudLogger.Warn().Interface("reason", r).Msg("cloud disconnect channel is closed, no need to disconnect")
-		}
-	}()
-	cloudDisconnectChan <- reason
-}
-
 func runWebsocketClient() error {
 	if config.CloudToken == "" {
 		time.Sleep(5 * time.Second)
@@ -286,8 +182,6 @@ func runWebsocketClient() error {
 	}
 
 	header := http.Header{}
-	header.Set("X-Device-ID", GetDeviceID())
-	header.Set("X-App-Version", builtAppVersion)
 	header.Set("Authorization", "Bearer "+config.CloudToken)
 	dialCtx, cancelDial := context.WithTimeout(context.Background(), CloudWebSocketConnectTimeout)
 
@@ -471,57 +365,4 @@ func RunWebsocketClient() {
 			time.Sleep(5 * time.Second)
 		}
 	}
-}
-
-type CloudState struct {
-	Connected bool   `json:"connected"`
-	URL       string `json:"url,omitempty"`
-	AppURL    string `json:"appUrl,omitempty"`
-}
-
-func rpcGetCloudState() CloudState {
-	return CloudState{
-		Connected: config.CloudToken != "" && config.CloudURL != "",
-		URL:       config.CloudURL,
-		AppURL:    config.CloudAppURL,
-	}
-}
-
-func rpcDeregisterDevice() error {
-	if config.CloudToken == "" || config.CloudURL == "" {
-		return fmt.Errorf("cloud token or URL is not set")
-	}
-
-	req, err := http.NewRequest(http.MethodDelete, config.CloudURL+"/devices/"+GetDeviceID(), nil)
-	if err != nil {
-		return fmt.Errorf("failed to create deregister request: %w", err)
-	}
-
-	req.Header.Set("Authorization", "Bearer "+config.CloudToken)
-	client := &http.Client{Timeout: CloudAPIRequestTimeout}
-	resp, err := client.Do(req)
-	if err != nil {
-		return fmt.Errorf("failed to send deregister request: %w", err)
-	}
-
-	defer resp.Body.Close()
-	// We consider both 200 OK and 404 Not Found as successful deregistration.
-	// 200 OK means the device was found and deregistered.
-	// 404 Not Found means the device is not in the database, which could be due to various reasons
-	// (e.g., wrong cloud token, already deregistered). Regardless of the reason, we can safely remove it.
-	if resp.StatusCode == http.StatusNotFound || (resp.StatusCode >= 200 && resp.StatusCode < 300) {
-		config.CloudToken = ""
-		config.GoogleIdentity = ""
-
-		if err := SaveConfig(); err != nil {
-			return fmt.Errorf("failed to save configuration after deregistering: %w", err)
-		}
-
-		cloudLogger.Info().Msg("device deregistered, disconnecting from cloud")
-		disconnectCloud(fmt.Errorf("device deregistered"))
-
-		return nil
-	}
-
-	return fmt.Errorf("deregister request failed with status: %s", resp.Status)
 }

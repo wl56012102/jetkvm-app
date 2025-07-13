@@ -124,15 +124,12 @@ func setupRouter() *gin.Engine {
 		 */
 		protected.POST("/webrtc/session", handleWebRTCSession)
 		protected.GET("/webrtc/signaling/client", handleLocalWebRTCSignal)
-		protected.POST("/cloud/register", handleCloudRegister)
-		protected.GET("/cloud/state", handleCloudState)
 		protected.GET("/device", handleDevice)
 		protected.POST("/auth/logout", handleLogout)
 
 		protected.POST("/auth/password-local", handleCreatePassword)
 		protected.PUT("/auth/password-local", handleUpdatePassword)
 		protected.DELETE("/auth/local-password", handleDeletePassword)
-		protected.POST("/storage/upload", handleUploadHttp)
 	}
 
 	// Catch-all route for SPA
@@ -147,7 +144,6 @@ func setupRouter() *gin.Engine {
 	return r
 }
 
-// TODO: support multiple sessions?
 var currentSession *Session
 
 func handleWebRTCSession(c *gin.Context) {
@@ -221,7 +217,7 @@ func handleLocalWebRTCSignal(c *gin.Context) {
 	// Now use conn for websocket operations
 	defer wsCon.Close(websocket.StatusNormalClosure, "")
 
-	err = wsjson.Write(context.Background(), wsCon, gin.H{"type": "device-metadata", "data": gin.H{"deviceVersion": builtAppVersion}})
+	err = wsjson.Write(context.Background(), wsCon, gin.H{"type": "device-metadata", "data": gin.H{"deviceVersion": "1.1"}})
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
@@ -473,7 +469,6 @@ func RunWebServer() {
 func handleDevice(c *gin.Context) {
 	response := LocalDevice{
 		AuthMode: &config.LocalAuthMode,
-		DeviceID: GetDeviceID(),
 	}
 
 	c.JSON(http.StatusOK, response)
@@ -606,20 +601,9 @@ func handleDeviceStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, response)
 }
 
-func handleCloudState(c *gin.Context) {
-	response := CloudState{
-		Connected: config.CloudToken != "",
-		URL:       config.CloudURL,
-		AppURL:    config.CloudAppURL,
-	}
-
-	c.JSON(http.StatusOK, response)
-}
-
 func handleDeviceUIConfig(c *gin.Context) {
 	config, _ := json.Marshal(gin.H{
-		"CLOUD_API":      config.CloudURL,
-		"DEVICE_VERSION": builtAppVersion,
+		"CLOUD_API": config.CloudURL,
 	})
 	if config == nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to marshal config"})

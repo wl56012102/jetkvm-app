@@ -1,7 +1,6 @@
 package kvm
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -158,10 +157,6 @@ func rpcPing() (string, error) {
 	return "pong", nil
 }
 
-func rpcGetDeviceID() (string, error) {
-	return GetDeviceID(), nil
-}
-
 func rpcReboot(force bool) error {
 	logger.Info().Msg("Got reboot request from JSONRPC, rebooting...")
 
@@ -254,17 +249,6 @@ func rpcSetDevChannelState(enabled bool) error {
 	if err := SaveConfig(); err != nil {
 		return fmt.Errorf("failed to save config: %w", err)
 	}
-	return nil
-}
-
-func rpcTryUpdate() error {
-	includePreRelease := config.IncludePreRelease
-	go func() {
-		err := TryUpdate(context.Background(), GetDeviceID(), includePreRelease)
-		if err != nil {
-			logger.Warn().Err(err).Msg("failed to try update")
-		}
-	}()
 	return nil
 }
 
@@ -527,46 +511,6 @@ type RPCHandler struct {
 	Params []string
 }
 
-func rpcSetMassStorageMode(mode string) (string, error) {
-	logger.Info().Str("mode", mode).Msg("Setting mass storage mode")
-	var cdrom bool
-	if mode == "cdrom" {
-		cdrom = true
-	} else if mode != "file" {
-		logger.Info().Str("mode", mode).Msg("Invalid mode provided")
-		return "", fmt.Errorf("invalid mode: %s", mode)
-	}
-
-	logger.Info().Str("mode", mode).Msg("Setting mass storage mode")
-
-	err := setMassStorageMode(cdrom)
-	if err != nil {
-		return "", fmt.Errorf("failed to set mass storage mode: %w", err)
-	}
-
-	logger.Info().Str("mode", mode).Msg("Mass storage mode set")
-
-	// Get the updated mode after setting
-	return rpcGetMassStorageMode()
-}
-
-func rpcGetMassStorageMode() (string, error) {
-	cdrom, err := getMassStorageMode()
-	if err != nil {
-		return "", fmt.Errorf("failed to get mass storage mode: %w", err)
-	}
-
-	mode := "file"
-	if cdrom {
-		mode = "cdrom"
-	}
-	return mode, nil
-}
-
-func rpcIsUpdatePending() (bool, error) {
-	return IsUpdatePending(), nil
-}
-
 func rpcGetUsbEmulationState() (bool, error) {
 	return gadget.IsUDCBound()
 }
@@ -768,15 +712,12 @@ func setKeyboardMacros(params KeyboardMacrosParams) (interface{}, error) {
 var rpcHandlers = map[string]RPCHandler{
 	"ping":                   {Func: rpcPing},
 	"reboot":                 {Func: rpcReboot, Params: []string{"force"}},
-	"getDeviceID":            {Func: rpcGetDeviceID},
 	"keyboardReport":         {Func: rpcKeyboardReport, Params: []string{"modifier", "keys"}},
 	"absMouseReport":         {Func: rpcAbsMouseReport, Params: []string{"x", "y", "buttons"}},
 	"relMouseReport":         {Func: rpcRelMouseReport, Params: []string{"dx", "dy", "buttons"}},
 	"wheelReport":            {Func: rpcWheelReport, Params: []string{"wheelY"}},
 	"getVideoState":          {Func: rpcGetVideoState},
 	"getUSBState":            {Func: rpcGetUSBState},
-	"unmountImage":           {Func: rpcUnmountImage},
-	"rpcMountBuiltInImage":   {Func: rpcMountBuiltInImage, Params: []string{"filename"}},
 	"setJigglerState":        {Func: rpcSetJigglerState, Params: []string{"enabled"}},
 	"getJigglerState":        {Func: rpcGetJigglerState},
 	"sendWOLMagicPacket":     {Func: rpcSendWOLMagicPacket, Params: []string{"macAddress"}},
@@ -786,29 +727,16 @@ var rpcHandlers = map[string]RPCHandler{
 	"setEDID":                {Func: rpcSetEDID, Params: []string{"edid"}},
 	"getDevChannelState":     {Func: rpcGetDevChannelState},
 	"setDevChannelState":     {Func: rpcSetDevChannelState, Params: []string{"enabled"}},
-	"tryUpdate":              {Func: rpcTryUpdate},
 	"getDevModeState":        {Func: rpcGetDevModeState},
 	"setDevModeState":        {Func: rpcSetDevModeState, Params: []string{"enabled"}},
 	"getSSHKeyState":         {Func: rpcGetSSHKeyState},
 	"setSSHKeyState":         {Func: rpcSetSSHKeyState, Params: []string{"sshKey"}},
 	"getTLSState":            {Func: rpcGetTLSState},
 	"setTLSState":            {Func: rpcSetTLSState, Params: []string{"state"}},
-	"setMassStorageMode":     {Func: rpcSetMassStorageMode, Params: []string{"mode"}},
-	"getMassStorageMode":     {Func: rpcGetMassStorageMode},
-	"isUpdatePending":        {Func: rpcIsUpdatePending},
 	"getUsbEmulationState":   {Func: rpcGetUsbEmulationState},
 	"setUsbEmulationState":   {Func: rpcSetUsbEmulationState, Params: []string{"enabled"}},
 	"getUsbConfig":           {Func: rpcGetUsbConfig},
 	"setUsbConfig":           {Func: rpcSetUsbConfig, Params: []string{"usbConfig"}},
-	"checkMountUrl":          {Func: rpcCheckMountUrl, Params: []string{"url"}},
-	"getVirtualMediaState":   {Func: rpcGetVirtualMediaState},
-	"getStorageSpace":        {Func: rpcGetStorageSpace},
-	"mountWithHTTP":          {Func: rpcMountWithHTTP, Params: []string{"url", "mode"}},
-	"mountWithWebRTC":        {Func: rpcMountWithWebRTC, Params: []string{"filename", "size", "mode"}},
-	"mountWithStorage":       {Func: rpcMountWithStorage, Params: []string{"filename", "mode"}},
-	"listStorageFiles":       {Func: rpcListStorageFiles},
-	"deleteStorageFile":      {Func: rpcDeleteStorageFile, Params: []string{"filename"}},
-	"startStorageFileUpload": {Func: rpcStartStorageFileUpload, Params: []string{"filename", "size"}},
 	"getWakeOnLanDevices":    {Func: rpcGetWakeOnLanDevices},
 	"setWakeOnLanDevices":    {Func: rpcSetWakeOnLanDevices, Params: []string{"params"}},
 	"resetConfig":            {Func: rpcResetConfig},

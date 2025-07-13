@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net"
-	"strings"
 
 	"github.com/coder/websocket"
 	"github.com/coder/websocket/wsjson"
@@ -113,16 +112,8 @@ func newSession(config SessionConfig) (*Session, error) {
 			d.OnMessage(func(msg webrtc.DataChannelMessage) {
 				go onRPCMessage(msg, session)
 			})
-			triggerOTAStateUpdate()
 			triggerVideoStateUpdate()
 			triggerUSBStateUpdate()
-		case "disk":
-			session.DiskChannel = d
-			d.OnMessage(onDiskMessage)
-		default:
-			if strings.HasPrefix(d.Label(), uploadIdPrefix) {
-				go handleUploadChannel(d)
-			}
 		}
 	})
 
@@ -180,10 +171,6 @@ func newSession(config SessionConfig) (*Session, error) {
 			scopedLogger.Debug().Msg("ICE Connection State is closed, unmounting virtual media")
 			if session == currentSession {
 				currentSession = nil
-			}
-			if session.shouldUmountVirtualMedia {
-				err := rpcUnmountImage()
-				scopedLogger.Warn().Err(err).Msg("unmount image failed on connection close")
 			}
 			if isConnected {
 				isConnected = false

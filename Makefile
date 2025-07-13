@@ -10,10 +10,11 @@ KVM_PKG_NAME := github.com/jetkvm/kvm
 
 GO_LDFLAGS := \
   -s -w \
-  -X $(PROMETHEUS_TAG).Branch=$(BRANCH) \
-  -X $(PROMETHEUS_TAG).BuildDate=$(BUILDDATE) \
-  -X $(PROMETHEUS_TAG).Revision=$(REVISION) \
   -X $(KVM_PKG_NAME).builtTimestamp=$(BUILDTS)
+#   -X $(PROMETHEUS_TAG).Branch=$(BRANCH) \
+#   -X $(PROMETHEUS_TAG).BuildDate=$(BUILDDATE) \
+#   -X $(PROMETHEUS_TAG).Revision=$(REVISION) \
+
 
 hash_resource:
 	@shasum -a 256 resource/jetkvm_native | cut -d ' ' -f 1 > resource/jetkvm_native.sha256
@@ -31,7 +32,8 @@ dev_release: frontend build_dev
 	rclone copyto bin/jetkvm_app r2://jetkvm-update/app/$(VERSION_DEV)/jetkvm_app
 	rclone copyto bin/jetkvm_app.sha256 r2://jetkvm-update/app/$(VERSION_DEV)/jetkvm_app.sha256
 
-build_release: frontend hash_resource
+# build_release: frontend hash_resource
+build_release: hash_resource
 	@echo "Building release..."
 	GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="$(GO_LDFLAGS) -X $(KVM_PKG_NAME).builtAppVersion=$(VERSION)" -o bin/jetkvm_app cmd/main.go
 

@@ -22,8 +22,6 @@ func Main() {
 	defer cancel()
 	logger.Info().Msg("starting JetKvm")
 
-	go runWatchdog()
-
 	http.DefaultClient.Timeout = 1 * time.Minute
 
 	err := rootcerts.UpdateDefaultTransport()
@@ -37,8 +35,6 @@ func Main() {
 
 	StartNativeCtrlSocketServer()
 	StartNativeVideoSocketServer()
-
-	initPrometheus()
 
 	go func() {
 		err = ExtractAndRunNativeBin()
@@ -62,40 +58,18 @@ func Main() {
 				time.Sleep(1 * time.Minute)
 				continue
 			}
-			includePreRelease := config.IncludePreRelease
-			err = TryUpdate(context.Background(), GetDeviceID(), includePreRelease)
-			if err != nil {
-				logger.Warn().Err(err).Msg("failed to auto update")
-			}
 			time.Sleep(1 * time.Hour)
 		}
 	}()
-	//go RunFuseServer()
-	go RunWebServer()
 
-	go RunWebSecureServer()
-	// Web secure server is started only if TLS mode is enabled
-	if config.TLSMode != "" {
-		startWebSecureServer()
-	}
+	go RunWebServer()
 
 	// As websocket client already checks if the cloud token is set, we can start it here.
 	go RunWebsocketClient()
 
-	// initSerialPort()
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 	<-sigs
 	logger.Info().Msg("JetKVM Shutting Down")
-	//if fuseServer != nil {
-	//	err := setMassStorageImage(" ")
-	//	if err != nil {
-	//		logger.Infof("Failed to unmount mass storage image: %v", err)
-	//	}
-	//	err = fuseServer.Unmount()
-	//	if err != nil {
-	//		logger.Infof("Failed to unmount fuse: %v", err)
-	//	}
 
-	// os.Exit(0)
 }
