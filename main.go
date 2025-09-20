@@ -31,8 +31,6 @@ func Main() {
 
 	initNetwork()
 
-	go TimeSyncLoop()
-
 	StartNativeCtrlSocketServer()
 	StartNativeVideoSocketServer()
 
@@ -45,22 +43,6 @@ func Main() {
 	}()
 
 	initUsbGadget()
-
-	go func() {
-		time.Sleep(15 * time.Minute)
-		for {
-			logger.Debug().Bool("auto_update_enabled", config.AutoUpdateEnabled).Msg("UPDATING")
-			if !config.AutoUpdateEnabled {
-				return
-			}
-			if currentSession != nil {
-				logger.Debug().Msg("skipping update since a session is active")
-				time.Sleep(1 * time.Minute)
-				continue
-			}
-			time.Sleep(1 * time.Hour)
-		}
-	}()
 
 	go RunWebServer()
 

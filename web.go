@@ -19,8 +19,6 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/pion/webrtc/v4"
-	"github.com/prometheus/client_golang/prometheus"
-	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/rs/zerolog"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -99,9 +97,6 @@ func setupRouter() *gin.Engine {
 
 	// We use this to setup the device in the welcome page
 	r.POST("/device/setup", handleSetup)
-
-	// A Prometheus metrics endpoint.
-	r.GET("/metrics", gin.WrapH(promhttp.Handler()))
 
 	// Protected routes (allows both password and noPassword modes)
 	protected := r.Group("/")
@@ -269,12 +264,6 @@ func handleWebRTCSignalWsMessages(
 				return
 			}
 
-			// set the timer for the ping duration
-			timer := prometheus.NewTimer(prometheus.ObserverFunc(func(v float64) {
-				metricConnectionLastPingDuration.WithLabelValues(sourceType, source).Set(v)
-				metricConnectionPingDuration.WithLabelValues(sourceType, source).Observe(v)
-			}))
-
 			l.Trace().Msg("sending ping frame")
 			err := wsCon.Ping(runCtx)
 
@@ -285,12 +274,10 @@ func handleWebRTCSignalWsMessages(
 			}
 
 			// dont use `defer` here because we want to observe the duration of the ping
-			duration := timer.ObserveDuration()
 
 			metricConnectionTotalPingSentCount.WithLabelValues(sourceType, source).Inc()
 			metricConnectionLastPingTimestamp.WithLabelValues(sourceType, source).SetToCurrentTime()
 
-			l.Trace().Str("duration", duration.String()).Msg("received pong frame")
 		}
 	}()
 

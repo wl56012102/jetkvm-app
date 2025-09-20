@@ -186,9 +186,6 @@ func handleCtrlClient(conn net.Conn) {
 
 	ctrlSocketConn = conn
 
-	// Restore HDMI EDID if applicable
-	go restoreHdmiEdid()
-
 	readBuf := make([]byte, 4096)
 	for {
 		n, err := conn.Read(readBuf)
@@ -253,9 +250,6 @@ func handleVideoClient(conn net.Conn) {
 
 func ExtractAndRunNativeBin() error {
 	binaryPath := "/userdata/jetkvm/bin/jetkvm_native"
-	if err := ensureBinaryUpdated(binaryPath); err != nil {
-		return fmt.Errorf("failed to extract binary: %w", err)
-	}
 
 	// Make the binary executable
 	if err := os.Chmod(binaryPath, 0755); err != nil {
@@ -356,16 +350,4 @@ func ensureBinaryUpdated(destPath string) error {
 	}
 
 	return nil
-}
-
-// Restore the HDMI EDID value from the config.
-// Called after successful connection to jetkvm_native.
-func restoreHdmiEdid() {
-	if config.EdidString != "" {
-		nativeLogger.Info().Str("edid", config.EdidString).Msg("Restoring HDMI EDID")
-		_, err := CallCtrlAction("set_edid", map[string]interface{}{"edid": config.EdidString})
-		if err != nil {
-			nativeLogger.Warn().Err(err).Msg("Failed to restore HDMI EDID")
-		}
-	}
 }
